@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User workspace preferences, favorites, bookmarks, lesson progress, and custom CMS hero text.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Trader display name." },
+        "bio": { "type": "string", "description": "Optional trading bio." },
+        "darkMode": { "type": "boolean", "description": "Preferred dark theme flag." },
+        "heroTitle": { "type": "string", "description": "Custom home hero title." },
+        "heroSubtitle": { "type": "string", "description": "Custom home hero subtitle." },
+        "favoriteAssetIds": { "type": "array", "description": "List of favorite asset IDs." },
+        "bookmarkedPostIds": { "type": "array", "description": "List of bookmarked analysis IDs." },
+        "completedLessonIds": { "type": "array", "description": "List of completed academy lesson IDs." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "darkMode",
+        "heroTitle",
+        "heroSubtitle",
+        "favoriteAssetIds",
+        "bookmarkedPostIds",
+        "completedLessonIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TradeRecord": {
+      "title": "TradeRecord",
+      "description": "Trading journal entry authored by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "date": { "type": "string", "description": "Trade date YYYY-MM-DD." },
+        "entryTime": { "type": "string", "description": "Trade entry time HH:mm." },
+        "asset": { "type": "string", "description": "Asset symbol e.g. EUR/USD." },
+        "direction": { "type": "string", "enum": ["Buy", "Sell"], "description": "Trade direction." },
+        "riskReward": { "type": "string", "description": "Risk to reward ratio." },
+        "pnl": { "type": "number", "description": "Net profit or loss." },
+        "notes": { "type": "string", "description": "Execution notes and market context." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "date",
+        "entryTime",
+        "asset",
+        "direction",
+        "riskReward",
+        "pnl",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserAnalysisPost": {
+      "title": "UserAnalysisPost",
+      "description": "User-published market analysis post in their CMS workspace.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Article headline." },
+        "subtitle": { "type": "string", "description": "Article subtitle." },
+        "category": { "type": "string", "description": "Analysis category." },
+        "asset": { "type": "string", "description": "Target asset symbol." },
+        "timeframe": { "type": "string", "description": "Timeframe string." },
+        "author": { "type": "string", "description": "Author display name." },
+        "date": { "type": "string", "description": "Publication date YYYY-MM-DD." },
+        "tags": { "type": "array", "description": "List of tags." },
+        "content": { "type": "string", "description": "Full analysis body." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "subtitle",
+        "category",
+        "asset",
+        "timeframe",
+        "author",
+        "date",
+        "tags",
+        "content",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User workspace preferences and CMS settings (docId = 'main')."
+    },
+    "/users/{userId}/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/TradeRecord" },
+      "description": "User-isolated trading journal entries."
+    },
+    "/users/{userId}/analysis_posts/{postId}": {
+      "schema": { "$ref": "#/entities/UserAnalysisPost" },
+      "description": "User-isolated CMS market analysis articles."
+    }
+  }
+}

@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">HELL TRADE</string>
+    <string name="nav_home">Início</string>
+    <string name="nav_favorites">Favoritos</string>
+    <string name="nav_markets">Mercados</string>
+    <string name="nav_journal">Diário</string>
+    <string name="nav_citrine">Citrine IA</string>
+    <string name="nav_charts">Gráficos</string>
+    <string name="nav_news">Notícias &amp; Calendário</string>
+    <string name="nav_analysis">Análises</string>
+    <string name="nav_academy">Academia</string>
+    <string name="nav_calculators">Calculadoras</string>
+    <string name="nav_workspace">Conta &amp; CMS</string>
+    <string name="citrine_greeting">Olá, sou a Citrine, como posso ajudar hoje?</string>
+    <string name="scenario_disclaimer">Cenário montado para conferência e estudo — não é recomendação de compra ou venda.</string>
+</resources>

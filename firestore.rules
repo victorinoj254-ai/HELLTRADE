@@ -1,0 +1,173 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(listVal, maxLen) {
+      return listVal is list &&
+             listVal.size() <= maxLen &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
+             data.darkMode is bool &&
+             data.heroTitle is string && data.heroTitle.size() >= 1 && data.heroTitle.size() <= 140 &&
+             data.heroSubtitle is string && data.heroSubtitle.size() >= 1 && data.heroSubtitle.size() <= 300 &&
+             isValidStringList(data.favoriteAssetIds, 30) &&
+             isValidStringList(data.bookmarkedPostIds, 100) &&
+             isValidStringList(data.completedLessonIds, 100);
+    }
+
+    function isValidTradeRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.date is string && data.date.size() >= 4 && data.date.size() <= 20 &&
+             data.entryTime is string && data.entryTime.size() >= 2 && data.entryTime.size() <= 12 &&
+             data.asset is string && data.asset.size() >= 2 && data.asset.size() <= 20 &&
+             data.direction is string && (data.direction == 'Buy' || data.direction == 'Sell') &&
+             data.riskReward is string && data.riskReward.size() >= 1 && data.riskReward.size() <= 20 &&
+             data.pnl is number &&
+             data.notes is string && data.notes.size() <= 1000;
+    }
+
+    function isValidUserAnalysisPost(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 240 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.asset is string && data.asset.size() >= 1 && data.asset.size() <= 30 &&
+             data.timeframe is string && data.timeframe.size() >= 1 && data.timeframe.size() <= 30 &&
+             data.author is string && data.author.size() >= 1 && data.author.size() <= 60 &&
+             data.date is string && data.date.size() >= 4 && data.date.size() <= 20 &&
+             isValidStringList(data.tags, 10) &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 8000;
+    }
+
+    match /users/{userId}/profile/{docId} {
+      allow get: if isOwner(userId) && docId == 'main';
+
+      allow create: if isOwner(userId) &&
+                       docId == 'main' &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'darkMode', 'heroTitle', 'heroSubtitle',
+                         'favoriteAssetIds', 'bookmarkedPostIds', 'completedLessonIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'bio', 'darkMode', 'heroTitle', 'heroSubtitle',
+                         'favoriteAssetIds', 'bookmarkedPostIds', 'completedLessonIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       docId == 'main' &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'bio', 'darkMode', 'heroTitle', 'heroSubtitle',
+                         'favoriteAssetIds', 'bookmarkedPostIds', 'completedLessonIds',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && docId == 'main';
+    }
+
+    match /users/{userId}/trades/{tradeId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(tradeId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(tradeId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'date', 'entryTime', 'asset', 'direction',
+                         'riskReward', 'pnl', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'date', 'entryTime', 'asset', 'direction',
+                         'riskReward', 'pnl', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidTradeRecord(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(tradeId) &&
+                       isValidTradeRecord(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'date', 'entryTime', 'asset', 'direction',
+                         'riskReward', 'pnl', 'notes', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(tradeId);
+    }
+
+    match /users/{userId}/analysis_posts/{postId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(postId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(postId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'subtitle', 'category', 'asset',
+                         'timeframe', 'author', 'date', 'tags', 'content',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'subtitle', 'category', 'asset',
+                         'timeframe', 'author', 'date', 'tags', 'content',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserAnalysisPost(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(postId) &&
+                       isValidUserAnalysisPost(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'subtitle', 'category', 'asset', 'timeframe',
+                         'author', 'date', 'tags', 'content', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(postId);
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "HELL TRADE",
+  "description": "Terminal de mercados, ativos favoritos, análise estrutural, diário de trading, calculadoras e assistente Citrine IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
